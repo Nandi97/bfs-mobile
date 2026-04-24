@@ -1,133 +1,170 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import {
+  BriefcaseBusiness,
+  Building2,
+  CalendarRange,
+  Search,
+  Users,
+} from "lucide-react-native";
 
-import ParallaxScrollView from "@/components/parallax-scroll-view";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { authBaseURL, authClient } from "@/lib/auth-client";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useDashboardData } from "@/hooks/use-dashboard-data";
 
-type SessionSnapshot = {
-  sessionId: string | null;
-  userEmail: string | null;
-};
+const navItems = [
+  { label: "Dashboard", icon: Building2, current: true },
+  { label: "Operations", icon: BriefcaseBusiness, current: false },
+  { label: "Planning", icon: CalendarRange, current: false },
+  { label: "Team", icon: Users, current: false },
+];
 
-export default function HomeScreen() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [session, setSession] = useState<SessionSnapshot | null>(null);
-
-  const refreshSession = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const result = await authClient.getSession();
-
-      setSession({
-        sessionId: result.data?.session?.id ?? null,
-        userEmail: result.data?.user?.email ?? null,
-      });
-    } catch (sessionError) {
-      setError(
-        sessionError instanceof Error
-          ? sessionError.message
-          : "Unable to reach the Better Auth server.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void refreshSession();
-  }, []);
+export default function DashboardScreen() {
+  const colorScheme = useColorScheme() ?? "light";
+  const { data, error, loading } = useDashboardData();
+  const borderColor = colorScheme === "dark" ? "#302d28" : "#d6d0c4";
+  const panelColor = colorScheme === "dark" ? "#1e1c19" : "#fcfaf5";
+  const mutedColor = colorScheme === "dark" ? "#979184" : "#6d685c";
+  const activeBg = colorScheme === "dark" ? "#2a2723" : "#ece6da";
 
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: "#E8F0E8", dark: "#18251C" }}
-      headerImage={
-        <View style={styles.headerImage}>
-          <ThemedText type="subtitle">Shared Auth</ThemedText>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.topBar}>
+        <View>
+          <ThemedText type="defaultSemiBold">Dashboard</ThemedText>
+          <ThemedText>Overview</ThemedText>
         </View>
-      }
-    >
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">BFS Mobile Baseline</ThemedText>
+        <View style={[styles.searchButton, { borderColor, backgroundColor: panelColor }]}>
+          <Search size={16} color={mutedColor} />
+        </View>
+      </View>
+
+      <View style={styles.header}>
+        <ThemedText type="title">Operations</ThemedText>
         <ThemedText>
-          One mobile client, one shared auth server, one database source of
-          truth.
+          Starter-style dashboard shell, narrowed for store checks on the move.
         </ThemedText>
-      </ThemedView>
+      </View>
 
-      <ThemedView style={styles.section}>
-        <ThemedText type="subtitle">Platform contract</ThemedText>
-        <ThemedText>
-          The web app owns Prisma, migrations, and the Better Auth server.
-        </ThemedText>
-        <ThemedText>
-          Mobile now connects to that backend instead of trying to host its own
-          auth API or schema.
-        </ThemedText>
-      </ThemedView>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.navRow}
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
 
-      <ThemedView style={styles.section}>
-        <ThemedText type="subtitle">Auth server</ThemedText>
-        <ThemedText type="defaultSemiBold">{authBaseURL}</ThemedText>
-      </ThemedView>
+          return (
+            <View
+              key={item.label}
+              style={[
+                styles.navItem,
+                {
+                  borderColor,
+                  backgroundColor: item.current ? activeBg : panelColor,
+                },
+              ]}
+            >
+              <Icon size={16} color={item.current ? undefined : mutedColor} />
+              <ThemedText type="defaultSemiBold">{item.label}</ThemedText>
+            </View>
+          );
+        })}
+      </ScrollView>
 
-      <ThemedView style={styles.section}>
-        <ThemedText type="subtitle">Session check</ThemedText>
-
+      <ThemedView
+        style={[styles.panel, { borderColor }]}
+        lightColor="#fcfaf5"
+        darkColor="#1e1c19"
+      >
+        <ThemedText type="subtitle">Store status</ThemedText>
         {loading ? <ActivityIndicator /> : null}
-        {!loading && error ? <ThemedText>{error}</ThemedText> : null}
-        {!loading && !error && session?.userEmail ? (
-          <ThemedText>
-            Signed in as{" "}
-            <ThemedText type="defaultSemiBold">{session.userEmail}</ThemedText>
-          </ThemedText>
-        ) : null}
-        {!loading && !error && !session?.userEmail ? (
-          <ThemedText>
-            No active session yet. This is the expected starting state before
-            sign-in is added.
-          </ThemedText>
-        ) : null}
-        {!loading && !error && session?.sessionId ? (
-          <ThemedText>Session id: {session.sessionId}</ThemedText>
-        ) : null}
-
-        <Pressable onPress={() => void refreshSession()} style={styles.button}>
-          <ThemedText type="defaultSemiBold" style={styles.buttonText}>
-            Refresh session
-          </ThemedText>
-        </Pressable>
+        {error ? <ThemedText>{error}</ThemedText> : null}
+        <View style={styles.list}>
+          {data?.stores.map((item) => (
+            <View key={item.id} style={[styles.row, { borderTopColor: borderColor }]}>
+              <View style={styles.rowCopy}>
+                <ThemedText type="defaultSemiBold">{item.name}</ThemedText>
+                <ThemedText>
+                  {item.type} · {item.managerName}
+                </ThemedText>
+              </View>
+              <ThemedText>{item.serviceQueueLabel}</ThemedText>
+              <ThemedText>{item.stockAlert}</ThemedText>
+            </View>
+          ))}
+        </View>
       </ThemedView>
-    </ParallaxScrollView>
+
+      <ThemedView
+        style={[styles.panel, { borderColor }]}
+        lightColor="#fcfaf5"
+        darkColor="#1e1c19"
+      >
+        <ThemedText type="subtitle">Today&apos;s actions</ThemedText>
+        <View style={styles.list}>
+          {data?.actions.map((action) => (
+            <View key={action.id} style={[styles.row, { borderTopColor: borderColor }]}>
+              <ThemedText>{action.title}</ThemedText>
+            </View>
+          ))}
+        </View>
+      </ThemedView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    gap: 12,
-  },
-  section: {
-    gap: 10,
-    marginBottom: 12,
-  },
-  headerImage: {
-    alignItems: "center",
-    justifyContent: "center",
+  screen: {
     flex: 1,
   },
-  button: {
-    alignItems: "center",
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    width: 180,
+  content: {
+    padding: 20,
+    gap: 16,
   },
-  buttonText: {
-    lineHeight: 20,
+  topBar: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  searchButton: {
+    alignItems: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  header: {
+    gap: 6,
+  },
+  navRow: {
+    gap: 8,
+  },
+  navItem: {
+    alignItems: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  panel: {
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
+  list: {
+    gap: 0,
+  },
+  row: {
+    borderTopWidth: 1,
+    gap: 4,
+    paddingVertical: 12,
+  },
+  rowCopy: {
+    gap: 2,
   },
 });

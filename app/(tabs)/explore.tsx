@@ -1,112 +1,125 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ClipboardList, Search } from "lucide-react-native";
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useDashboardData } from "@/hooks/use-dashboard-data";
 
-export default function TabTwoScreen() {
+export default function QueueScreen() {
+  const colorScheme = useColorScheme() ?? "light";
+  const { data, error, loading } = useDashboardData();
+  const borderColor = colorScheme === "dark" ? "#302d28" : "#d6d0c4";
+  const panelColor = colorScheme === "dark" ? "#1e1c19" : "#fcfaf5";
+  const mutedColor = colorScheme === "dark" ? "#979184" : "#6d685c";
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.topBar}>
+        <View>
+          <ThemedText type="defaultSemiBold">Dashboard</ThemedText>
+          <ThemedText>Queue</ThemedText>
+        </View>
+        <View style={[styles.searchButton, { borderColor, backgroundColor: panelColor }]}>
+          <Search size={16} color={mutedColor} />
+        </View>
+      </View>
+
+      <View style={styles.header}>
+        <ThemedText type="title">Queue</ThemedText>
+        <ThemedText>
+          Service flow and stock movement from the same seeded dashboard source.
         </ThemedText>
+      </View>
+
+      <ThemedView
+        style={[styles.panel, { borderColor }]}
+        lightColor="#fcfaf5"
+        darkColor="#1e1c19"
+      >
+        <View style={styles.panelHeader}>
+          <ClipboardList size={16} color={mutedColor} />
+          <ThemedText type="subtitle">Service bookings</ThemedText>
+        </View>
+        {loading ? <ActivityIndicator /> : null}
+        {error ? <ThemedText>{error}</ThemedText> : null}
+        <View style={styles.list}>
+          {data?.appointments.map((item) => (
+            <View
+              key={item.id}
+              style={[styles.row, { borderTopColor: borderColor }]}
+            >
+              <ThemedText type="defaultSemiBold">{item.locationName}</ThemedText>
+              <ThemedText>{item.windowLabel}</ThemedText>
+              <ThemedText>{item.note}</ThemedText>
+            </View>
+          ))}
+        </View>
       </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+
+      <ThemedView
+        style={[styles.panel, { borderColor }]}
+        lightColor="#fcfaf5"
+        darkColor="#1e1c19"
+      >
+        <ThemedText type="subtitle">Stock transfers</ThemedText>
+        <View style={styles.list}>
+          {data?.transfers.map((transfer) => (
+            <View key={transfer.id} style={[styles.row, { borderTopColor: borderColor }]}>
+              <ThemedText type="defaultSemiBold">{transfer.sku}</ThemedText>
+              <ThemedText>
+                {transfer.fromName} to {transfer.toName}
+              </ThemedText>
+              <ThemedText>{transfer.units} units</ThemedText>
+            </View>
+          ))}
+        </View>
+      </ThemedView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  screen: {
+    flex: 1,
   },
-  titleContainer: {
-    flexDirection: 'row',
+  content: {
+    padding: 20,
+    gap: 16,
+  },
+  topBar: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  searchButton: {
+    alignItems: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  header: {
+    gap: 6,
+  },
+  panel: {
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
+  panelHeader: {
+    alignItems: "center",
+    flexDirection: "row",
     gap: 8,
+  },
+  list: {
+    gap: 0,
+  },
+  row: {
+    borderTopWidth: 1,
+    gap: 4,
+    paddingVertical: 12,
   },
 });
